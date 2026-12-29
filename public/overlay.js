@@ -149,7 +149,37 @@
     `;
   }
 
-  fetch('/api/state').then((r) => r.json()).then(renderOverlay);
+  try {
+    const cached = localStorage.getItem('aw_v2_state');
+    if (cached) renderOverlay(JSON.parse(cached));
+  } catch (_) {}
+
+  fetch('/api/state').then((r) => r.json()).then((serverState) => {
+    try {
+      const cached = localStorage.getItem('aw_v2_state');
+      if (cached) {
+        const localState = JSON.parse(cached);
+        if ((localState.auditLog?.[0]?.id || 0) >= (serverState.auditLog?.[0]?.id || 0)) {
+          return renderOverlay(localState);
+        }
+      }
+    } catch (_) {}
+    renderOverlay(serverState);
+  });
+
+  if (typeof BroadcastChannel !== 'undefined') {
+    const bc = new BroadcastChannel('aw_mlbb_sync');
+    bc.addEventListener('message', (ev) => {
+      if (ev.data && ev.data.state) renderOverlay(ev.data.state);
+    });
+  }
+
+  window.addEventListener('storage', (ev) => {
+    if (ev.key === 'aw_v2_state' && ev.newValue) {
+      try { renderOverlay(JSON.parse(ev.newValue)); } catch (_) {}
+    }
+  });
+
   const es = new EventSource('/api/stream');
   es.addEventListener('state', (ev) => {
     try { renderOverlay(JSON.parse(ev.data)); } catch (_) {}

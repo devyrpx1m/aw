@@ -10,13 +10,16 @@ const HOST = process.env.HOST || '0.0.0.0';
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || 'ashenwings';
 const SESSION_SECRET = process.env.SESSION_SECRET || crypto.createHash('sha256').update(`aw-v2-${ADMIN_PASSWORD}`).digest('hex');
 
+const IS_VERCEL = Boolean(process.env.VERCEL);
 const PUBLIC_DIR = path.join(__dirname, 'public');
-const DATA_DIR = path.join(__dirname, 'data');
-const STATE_FILE = path.join(DATA_DIR, 'state.json');
+const DATA_DIR = IS_VERCEL ? '/tmp' : path.join(__dirname, 'data');
+const STATE_FILE = path.join(DATA_DIR, IS_VERCEL ? 'aw-v2-state.json' : 'state.json');
 
-if (!fs.existsSync(DATA_DIR)) {
-  fs.mkdirSync(DATA_DIR, { recursive: true });
-}
+try {
+  if (!fs.existsSync(DATA_DIR)) {
+    fs.mkdirSync(DATA_DIR, { recursive: true });
+  }
+} catch (_) {}
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -256,43 +259,45 @@ function pushHistory() {
   if (historyStack.length > 25) historyStack.shift();
 }
 
-// Tick timers every second
-setInterval(() => {
-  let changed = false;
-  if (state.clock.running) {
-    state.clock.seconds += 1;
-    // Automatically track Lord tier milestones
-    if (state.clock.seconds >= 1080 && state.lord.tier !== 'Evolved') {
-      state.lord.tier = 'Evolved';
-    } else if (state.clock.seconds >= 720 && state.clock.seconds < 1080 && state.lord.tier === 'Normal') {
-      state.lord.tier = 'Enhanced';
+// Tick timers every second when running as standalone server
+function startTimers() {
+  setInterval(() => {
+    let changed = false;
+    if (state.clock.running) {
+      state.clock.seconds += 1;
+      // Automatically track Lord tier milestones
+      if (state.clock.seconds >= 1080 && state.lord.tier !== 'Evolved') {
+        state.lord.tier = 'Evolved';
+      } else if (state.clock.seconds >= 720 && state.clock.seconds < 1080 && state.lord.tier === 'Normal') {
+        state.lord.tier = 'Enhanced';
+      }
+      changed = true;
     }
-    changed = true;
-  }
-  if (state.turtle.running && state.turtle.countdown > 0) {
-    state.turtle.countdown -= 1;
-    if (state.turtle.countdown === 0) {
-      state.turtle.running = false;
-      state.turtle.active = true;
+    if (state.turtle.running && state.turtle.countdown > 0) {
+      state.turtle.countdown -= 1;
+      if (state.turtle.countdown === 0) {
+        state.turtle.running = false;
+        state.turtle.active = true;
+      }
+      changed = true;
     }
-    changed = true;
-  }
-  if (state.lord.running && state.lord.countdown > 0) {
-    state.lord.countdown -= 1;
-    if (state.lord.countdown === 0) {
-      state.lord.running = false;
-      state.lord.active = true;
+    if (state.lord.running && state.lord.countdown > 0) {
+      state.lord.countdown -= 1;
+      if (state.lord.countdown === 0) {
+        state.lord.running = false;
+        state.lord.active = true;
+      }
+      changed = true;
     }
-    changed = true;
-  }
-  if (state.banner.visible && state.banner.expiresAt > 0 && Date.now() >= state.banner.expiresAt) {
-    state.banner.visible = false;
-    changed = true;
-  }
-  if (changed) {
-    broadcastEvent('state', buildPublicSnapshot());
-  }
-}, 1000);
+    if (state.banner.visible && state.banner.expiresAt > 0 && Date.now() >= state.banner.expiresAt) {
+      state.banner.visible = false;
+      changed = true;
+    }
+    if (changed) {
+      broadcastEvent('state', buildPublicSnapshot());
+    }
+  }, 1000);
+}
 
 // Cookie & token helpers
 function signToken(payload) {
@@ -430,7 +435,10 @@ function extractInviteCode(input) {
   return raw;
 }
 
-const server = http.createServer(async (req, res) => {
+async function handleRequest(req, res) {
+  if (IS_VERCEL) {
+    state = loadState();
+  }
   const url = new URL(req.url, `http://${req.headers.host || 'localhost'}`);
   const pathname = url.pathname;
 
@@ -564,8 +572,12 @@ const server = http.createServer(async (req, res) => {
     res.writeHead(200, {
       'Content-Type': 'text/event-stream',
       'Cache-Control': 'no-cache',
-      'Connection': 'keep-alive'
+      'Connection': IS_VERCEL ? 'close' : 'keep-alive'
     });
+    if (IS_VERCEL) {
+      res.write(`retry: 2500\nevent: state\ndata: ${JSON.stringify(buildPublicSnapshot())}\n\n`);
+      return res.end();
+    }
     const client = { id: clientId, res, session };
     sseClients.add(client);
     if (session) {
@@ -685,8 +697,14 @@ const server = http.createServer(async (req, res) => {
 
   res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
   res.end('Not found');
-});
+}
 
-server.listen(PORT, HOST, () => {
-  console.log(`Ashen Wings Studio v2 listening on http://${HOST}:${PORT}`);
-});
+module.exports = handleRequest;
+
+if (require.main === module) {
+  startTimers();
+  const server = http.createServer(handleRequest);
+  server.listen(PORT, HOST, () => {
+    console.log(`Ashen Wings Studio v2 listening on http://${HOST}:${PORT}`);
+  });
+}

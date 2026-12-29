@@ -59,10 +59,20 @@
     return res.json();
   }
 
+  const syncChannel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('aw_mlbb_sync') : null;
+
+  function publishLocalState(nextState) {
+    try {
+      localStorage.setItem('aw_v2_state', JSON.stringify(nextState));
+      if (syncChannel) syncChannel.postMessage({ type: 'state', state: nextState });
+    } catch (_) {}
+  }
+
   function patchState(partial, auditMsg) {
     return api('/api/state', 'PATCH', { ...partial, _audit: auditMsg }).then((next) => {
       if (next && next.teams) {
         state = next;
+        publishLocalState(state);
         renderAll();
       }
     });
@@ -780,18 +790,55 @@
     const snap = await api('/api/state');
     if (snap) {
       state = snap;
+      publishLocalState(state);
       renderAll();
     }
 
     bindEvents();
 
-    const es = new EventSource('/api/stream');
-    es.addEventListener('state', (ev) => {
-      try {
-        state = JSON.parse(ev.data);
-        renderAll();
-      } catch (_) {}
-    });
+    // Client-side timer tick ensures smooth 1Hz countdowns even on stateless serverless hosts
+    setInterval(() => {
+      if (!state) return;
+      let ticked = false;
+      if (state.clock && state.clock.running) {
+        state.clock.seconds += 1;
+        ticked = true;
+      }
+      if (state.turtle && state.turtle.running && state.turtle.countdown > 0) {
+        state.turtle.countdown -= 1;
+        if (state.turtle.countdown === 0) state.turtle.running = false;
+        ticked = true;
+      }
+      if (state.lord && state.lord.running && state.lord.countdown > 0) {
+        state.lord.countdown -= 1;
+        if (state.lord.countdown === 0) state.lord.running = false;
+        ticked = true;
+      }
+      if (state.banner && state.banner.visible && state.banner.expiresAt > 0 && Date.now() >= state.banner.expiresAt) {
+        state.banner.visible = false;
+        ticked = true;
+      }
+      if (ticked) {
+        publishLocalState(state);
+        renderLiveHud();
+        renderObjectivesAndScoreboard();
+      }
+    }, 1000);
+
+    try {
+      const es = new EventSource('/api/stream');
+      es.addEventListener('state', (ev) => {
+        try {
+          const incoming = JSON.parse(ev.data);
+          // Avoid reverting newer local state on stateless serverless reconnects
+          if (!state || !incoming || (incoming.auditLog?.[0]?.id || 0) >= (state.auditLog?.[0]?.id || 0)) {
+            state = incoming;
+            publishLocalState(state);
+            renderAll();
+          }
+        } catch (_) {}
+      });
+    } catch (_) {}
   }
 
   init();
