@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en" data-corners="chamfered" data-density="balanced">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Ashen Wings Studio v2 — Sign In</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23e3b341' d='M12 2L4 7l3 5-4 4 9 6 9-6-4-4 3-5-8-5z'/%3E%3C/svg%3E" />
+  <meta name="description" content="Ashen Wings Studio v2 MLBB Tournament Control Hub sign-in for Primary Admins and 2nd Admin Helpers." />
+  <link rel="stylesheet" href="/public/styles.css" />
+</head>
+<body>
+  <main class="login-shell">
+    <div class="login-stack">
+      <header class="login-brand">
+        <div class="login-crest" aria-hidden="true">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <path d="M12 2L4 7l3 5-4 4 9 6 9-6-4-4 3-5-8-5z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+            <path d="M12 7v11M8.5 11.5L12 15l3.5-3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="login-title">Ashen Wings Studio</h1>
+          <p class="login-sub">v2 MLBB Tournament Control Hub</p>
+        </div>
+      </header>
+
+      <div id="errBanner" class="err-banner" role="alert"></div>
+
+      <section class="aw-card aw-card-gold-top" aria-labelledby="primary-login-heading">
+        <h2 id="primary-login-heading" class="section-title" style="margin-bottom: 6px;">Primary Admin Sign In</h2>
+        <p class="muted" style="margin: 0 0 14px; font-size: 0.85rem;">Full access to Gold, Builds, Turtle/Lord timers, UI Customizer, and Helper Invites.</p>
+        <form method="POST" action="/api/auth/login" style="display: grid; gap: 12px;">
+          <div>
+            <label class="aw-field-label" for="primaryName">Display Name</label>
+            <input class="aw-input" id="primaryName" name="name" type="text" placeholder="Lead Admin" maxlength="40" />
+          </div>
+          <div>
+            <label class="aw-field-label" for="primaryPassword">Admin Password</label>
+            <input class="aw-input" id="primaryPassword" name="password" type="password" placeholder="Enter admin password" autofocus required />
+          </div>
+          <button class="aw-btn aw-btn-gold" type="submit" id="btnPrimaryLogin">Enter Control Hub</button>
+        </form>
+      </section>
+
+      <section class="aw-card aw-card-blue-top" aria-labelledby="invite-login-heading">
+        <h2 id="invite-login-heading" class="section-title" style="color: var(--aw-text); margin-bottom: 6px;">2nd Admin / Helper Sign In</h2>
+        <p class="muted" style="margin: 0 0 14px; font-size: 0.85rem;">Paste the invite code or invite link issued by the primary admin.</p>
+        <form method="POST" action="/api/auth/invite" style="display: grid; gap: 12px;">
+          <div>
+            <label class="aw-field-label" for="helperName">Display Name (optional)</label>
+            <input class="aw-input" id="helperName" name="name" type="text" placeholder="Helper Name" maxlength="40" />
+          </div>
+          <div>
+            <label class="aw-field-label" for="helperInvite">Invite Code or Link</label>
+            <input class="aw-input" id="helperInvite" name="invite" type="text" placeholder="Paste invite code or link" autocomplete="off" required />
+          </div>
+          <button class="aw-btn aw-btn-blue" type="submit" id="btnHelperLogin">Join as 2nd Admin</button>
+        </form>
+      </section>
+    </div>
+  </main>
+
+  <script>
+    (function () {
+      const params = new URLSearchParams(window.location.search);
+      const err = params.get('err');
+      const banner = document.getElementById('errBanner');
+      if (err === 'invalid_password') {
+        banner.textContent = 'Incorrect primary admin password. Please verify and try again.';
+        banner.classList.add('visible');
+      } else if (err === 'invalid_invite') {
+        banner.textContent = 'Invite code or link is invalid, expired, or has reached its usage limit.';
+        banner.classList.add('visible');
+      }
+      const inviteParam = params.get('invite');
+      if (inviteParam) {
+        const input = document.getElementById('helperInvite');
+        if (input) input.value = inviteParam;
+      }
+    })();
+  </script>
+</body>
+</html>

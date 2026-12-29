@@ -1,0 +1,12 @@
+{
+  "name": "ashen-wings-v2",
+  "version": "2.0.0",
+  "description": "Ashen Wings Studio v2 — MLBB Tournament Control Hub & Broadcast Overlay",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

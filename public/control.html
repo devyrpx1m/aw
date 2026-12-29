@@ -1,0 +1,455 @@
+<!DOCTYPE html>
+<html lang="en" data-corners="chamfered" data-density="balanced">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Ashen Wings Studio v2 — MLBB Control Hub</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23e3b341' d='M12 2L4 7l3 5-4 4 9 6 9-6-4-4 3-5-8-5z'/%3E%3C/svg%3E" />
+  <meta name="description" content="Ashen Wings Studio v2 Mobile Legends Tournament Control Hub: Live Gold, Item Builds, Turtle/Lord Timers, and Customizable Broadcast UI." />
+  <link rel="stylesheet" href="/public/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand-group">
+        <div class="login-crest" style="width:36px;height:36px;" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
+            <path d="M12 2L4 7l3 5-4 4 9 6 9-6-4-4 3-5-8-5z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+            <path d="M12 7v11M8.5 11.5L12 15l3.5-3.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">Ashen Wings Studio</h1>
+        </div>
+        <span class="brand-tag">MLBB Hub v2</span>
+      </div>
+
+      <div class="topbar-actions">
+        <div class="operator-pill" id="operatorPill">
+          <span>Operator:</span> <strong id="operatorName">Loading…</strong>
+          <span id="operatorRole" class="brand-tag" style="padding:1px 6px;">ADMIN</span>
+        </div>
+        <button class="aw-btn aw-btn-sm" id="btnUndo" type="button" title="Undo last match change">Undo</button>
+        <button class="aw-btn aw-btn-sm" id="btnSwapSides" type="button" title="Swap Blue and Red sides">Swap Sides</button>
+        <a class="aw-btn aw-btn-sm" id="btnOpenOverlay" href="/overlay/?preview=1" target="_blank" rel="noopener">OBS Overlay</a>
+        <button class="aw-btn aw-btn-sm aw-btn-gold" id="btnOpenCustomizer" type="button">Customize UI</button>
+        <button class="aw-btn aw-btn-sm aw-btn-ghost" id="btnLogout" type="button">Sign Out</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="hub-main" id="moduleContainer">
+    <!-- Module 1: Live Broadcast Preview -->
+    <section class="aw-card aw-card-gold-top" data-module="preview" id="modPreview">
+      <div class="section-header">
+        <h2 class="section-title">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><rect x="2" y="4" width="20" height="14" rx="2" stroke="currentColor" stroke-width="1.8"/><path d="M8 21h8M12 18v3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          Live Broadcast HUD Preview
+        </h2>
+        <div class="btn-row">
+          <input class="aw-input" id="inputTournamentName" type="text" style="width:220px;padding:6px 9px;font-size:0.8rem;" aria-label="Tournament Title" placeholder="Tournament Title" />
+          <input class="aw-input" id="inputStageLabel" type="text" style="width:185px;padding:6px 9px;font-size:0.8rem;" aria-label="Stage Label" placeholder="Stage / Game" />
+          <select class="aw-select" id="selectBestOf" style="width:92px;padding:6px 8px;font-size:0.8rem;" aria-label="Series Format">
+            <option value="1">BO1</option>
+            <option value="3">BO3</option>
+            <option value="5">BO5</option>
+            <option value="7">BO7</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="hud-stage" id="liveHudStage"></div>
+    </section>
+
+    <!-- Module 2: Match Clock, Turtle & Lord Objectives -->
+    <section class="aw-card" data-module="objectives" id="modObjectives">
+      <div class="section-header">
+        <h2 class="section-title">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><path d="M12 7v5l3 2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          Match Clock, Turtle &amp; Lord Objectives
+        </h2>
+        <div class="btn-row">
+          <button class="aw-btn aw-btn-sm" id="btnResetGameStats" type="button">Reset Game Stats</button>
+        </div>
+      </div>
+
+      <div class="grid-3">
+        <!-- Game Clock -->
+        <div class="obj-box">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span class="aw-field-label" style="margin:0;">Match Timer</span>
+            <span id="clockPhaseBadge" class="brand-tag">TURTLE PHASE</span>
+          </div>
+          <div class="obj-timer-big tnum" id="clockDisplay">10:42</div>
+          <div class="btn-row">
+            <button class="aw-btn aw-btn-sm aw-btn-gold" id="btnClockToggle" type="button">Start Clock</button>
+            <button class="aw-btn aw-btn-sm" id="btnClockPlus30" type="button">+30s</button>
+            <button class="aw-btn aw-btn-sm" id="btnClockMinus30" type="button">-30s</button>
+            <button class="aw-btn aw-btn-sm aw-btn-ghost" id="btnClockZero" type="button">00:00</button>
+          </div>
+        </div>
+
+        <!-- Turtle Control -->
+        <div class="obj-box">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span class="aw-field-label" style="margin:0;">Turtle Tracker (2:00 Spawn)</span>
+            <span id="turtleStatusBadge" class="brand-tag">READY / LIVE</span>
+          </div>
+          <div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px;">
+            <div class="obj-timer-big tnum" id="turtleTimerDisplay">00:00</div>
+            <div class="tnum" style="font-family:var(--aw-font-display);font-size:0.95rem;">
+              <span style="color:var(--aw-blue);" id="turtleScoreBlue">2</span>
+              <span class="muted"> vs </span>
+              <span style="color:var(--aw-red);" id="turtleScoreRed">1</span>
+            </div>
+          </div>
+          <div class="btn-row">
+            <button class="aw-btn aw-btn-sm aw-btn-blue" id="btnBlueTurtle" type="button">+Blue Turtle</button>
+            <button class="aw-btn aw-btn-sm aw-btn-red" id="btnRedTurtle" type="button">+Red Turtle</button>
+            <button class="aw-btn aw-btn-sm" id="btnTurtleRespawn" type="button">2:00 Timer</button>
+            <button class="aw-btn aw-btn-sm aw-btn-ghost" id="btnTurtleToggle" type="button">Pause</button>
+          </div>
+        </div>
+
+        <!-- Lord Control -->
+        <div class="obj-box">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span class="aw-field-label" style="margin:0;">Lord Tracker (8:00+ Objective)</span>
+            <select class="aw-select" id="selectLordTier" style="width:118px;padding:3px 7px;font-size:0.74rem;" aria-label="Lord Tier">
+              <option value="Normal">Normal Lord</option>
+              <option value="Enhanced">Enhanced Lord</option>
+              <option value="Evolved">Evolved Lord</option>
+            </select>
+          </div>
+          <div style="display:flex;align-items:baseline;justify-content:space-between;gap:12px;">
+            <div class="obj-timer-big tnum" id="lordTimerDisplay">01:18</div>
+            <div class="tnum" style="font-family:var(--aw-font-display);font-size:0.95rem;">
+              <span style="color:var(--aw-blue);" id="lordScoreBlue">0</span>
+              <span class="muted"> vs </span>
+              <span style="color:var(--aw-red);" id="lordScoreRed">0</span>
+            </div>
+          </div>
+          <div class="btn-row">
+            <button class="aw-btn aw-btn-sm aw-btn-blue" id="btnBlueLord" type="button">+Blue Lord</button>
+            <button class="aw-btn aw-btn-sm aw-btn-red" id="btnRedLord" type="button">+Red Lord</button>
+            <button class="aw-btn aw-btn-sm" id="btnLordRespawn" type="button">3:00 Timer</button>
+            <button class="aw-btn aw-btn-sm aw-btn-ghost" id="btnLordToggle" type="button">Pause</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Module 3: Team Scoreboard, Gold & Turrets -->
+    <section class="aw-card" data-module="scoreboard" id="modScoreboard">
+      <div class="section-header">
+        <h2 class="section-title">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 000 7h5a3.5 3.5 0 010 7H6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          Team Scoreboard, Gold Economy &amp; Turrets
+        </h2>
+        <div class="btn-row">
+          <label style="display:flex;align-items:center;gap:7px;font-size:0.8rem;cursor:pointer;">
+            <input type="checkbox" id="chkAutoGold" checked />
+            <span>Auto-Sum Team Gold from 5v5 Players</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="grid-2" id="teamsGrid">
+        <!-- Blue Team -->
+        <div class="obj-box aw-card-blue-top" style="border-top-width:3px;">
+          <div class="team-panel-head">
+            <div style="display:flex;gap:8px;flex:1;">
+              <input class="aw-input" id="blueTag" type="text" maxlength="5" style="width:76px;font-weight:700;" aria-label="Blue Team Tag" />
+              <input class="aw-input" id="blueName" type="text" maxlength="28" aria-label="Blue Team Name" />
+            </div>
+            <span class="brand-tag" style="background:var(--aw-blue-dim);color:#8ec5ff;border-color:rgba(43,140,255,0.4);">BLUE SIDE</span>
+          </div>
+
+          <div class="team-stat-grid">
+            <div class="stat-stepper">
+              <span class="stat-stepper-lbl">Kills</span>
+              <span class="stat-stepper-val tnum" id="blueKillsVal">17</span>
+              <div class="btn-row">
+                <button class="aw-btn aw-btn-sm" data-step="blue.kills.-1" type="button">-</button>
+                <button class="aw-btn aw-btn-sm aw-btn-blue" data-step="blue.kills.1" type="button">+</button>
+              </div>
+            </div>
+            <div class="stat-stepper">
+              <span class="stat-stepper-lbl">Turrets</span>
+              <span class="stat-stepper-val tnum" id="blueTurretsVal">5</span>
+              <div class="btn-row">
+                <button class="aw-btn aw-btn-sm" data-step="blue.turrets.-1" type="button">-</button>
+                <button class="aw-btn aw-btn-sm aw-btn-blue" data-step="blue.turrets.1" type="button">+</button>
+              </div>
+            </div>
+            <div class="stat-stepper">
+              <span class="stat-stepper-lbl">Turtles</span>
+              <span class="stat-stepper-val tnum" id="blueTurtlesVal">2</span>
+              <div class="btn-row">
+                <button class="aw-btn aw-btn-sm" data-step="blue.turtles.-1" type="button">-</button>
+                <button class="aw-btn aw-btn-sm aw-btn-blue" data-step="blue.turtles.1" type="button">+</button>
+              </div>
+            </div>
+            <div class="stat-stepper">
+              <span class="stat-stepper-lbl">Series</span>
+              <span class="stat-stepper-val tnum" id="blueSeriesVal">2</span>
+              <div class="btn-row">
+                <button class="aw-btn aw-btn-sm" data-step="blue.seriesScore.-1" type="button">-</button>
+                <button class="aw-btn aw-btn-sm aw-btn-blue" data-step="blue.seriesScore.1" type="button">+</button>
+              </div>
+            </div>
+          </div>
+
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+            <div>
+              <span class="aw-field-label" style="margin-bottom:2px;">Blue Total Gold</span>
+              <span class="tnum" style="font-family:var(--aw-font-display);font-size:1.35rem;font-weight:700;color:var(--aw-gold-bright);" id="blueGoldTotalDisplay">43,400</span>
+            </div>
+            <div class="btn-row" id="blueManualGoldControls">
+              <button class="aw-btn aw-btn-sm" data-gold="blue.-500" type="button">-500</button>
+              <button class="aw-btn aw-btn-sm" data-gold="blue.500" type="button">+500</button>
+              <button class="aw-btn aw-btn-sm aw-btn-gold" data-gold="blue.1000" type="button">+1k</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Red Team -->
+        <div class="obj-box aw-card-red-top" style="border-top-width:3px;">
+          <div class="team-panel-head">
+            <div style="display:flex;gap:8px;flex:1;">
+              <input class="aw-input" id="redTag" type="text" maxlength="5" style="width:76px;font-weight:700;" aria-label="Red Team Tag" />
+              <input class="aw-input" id="redName" type="text" maxlength="28" aria-label="Red Team Name" />
+            </div>
+            <span class="brand-tag" style="background:var(--aw-red-dim);color:#ffa8b4;border-color:rgba(232,64,87,0.4);">RED SIDE</span>
+          </div>
+
+          <div class="team-stat-grid">
+            <div class="stat-stepper">
+              <span class="stat-stepper-lbl">Kills</span>
+              <span class="stat-stepper-val tnum" id="redKillsVal">8</span>
+              <div class="btn-row">
+                <button class="aw-btn aw-btn-sm" data-step="red.kills.-1" type="button">-</button>
+                <button class="aw-btn aw-btn-sm aw-btn-red" data-step="red.kills.1" type="button">+</button>
+              </div>
+            </div>
+            <div class="stat-stepper">
+              <span class="stat-stepper-lbl">Turrets</span>
+              <span class="stat-stepper-val tnum" id="redTurretsVal">2</span>
+              <div class="btn-row">
+                <button class="aw-btn aw-btn-sm" data-step="red.turrets.-1" type="button">-</button>
+                <button class="aw-btn aw-btn-sm aw-btn-red" data-step="red.turrets.1" type="button">+</button>
+              </div>
+            </div>
+            <div class="stat-stepper">
+              <span class="stat-stepper-lbl">Turtles</span>
+              <span class="stat-stepper-val tnum" id="redTurtlesVal">1</span>
+              <div class="btn-row">
+                <button class="aw-btn aw-btn-sm" data-step="red.turtles.-1" type="button">-</button>
+                <button class="aw-btn aw-btn-sm aw-btn-red" data-step="red.turtles.1" type="button">+</button>
+              </div>
+            </div>
+            <div class="stat-stepper">
+              <span class="stat-stepper-lbl">Series</span>
+              <span class="stat-stepper-val tnum" id="redSeriesVal">1</span>
+              <div class="btn-row">
+                <button class="aw-btn aw-btn-sm" data-step="red.seriesScore.-1" type="button">-</button>
+                <button class="aw-btn aw-btn-sm aw-btn-red" data-step="red.seriesScore.1" type="button">+</button>
+              </div>
+            </div>
+          </div>
+
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+            <div>
+              <span class="aw-field-label" style="margin-bottom:2px;">Red Total Gold</span>
+              <span class="tnum" style="font-family:var(--aw-font-display);font-size:1.35rem;font-weight:700;color:var(--aw-gold-bright);" id="redGoldTotalDisplay">39,540</span>
+            </div>
+            <div class="btn-row" id="redManualGoldControls">
+              <button class="aw-btn aw-btn-sm" data-gold="red.-500" type="button">-500</button>
+              <button class="aw-btn aw-btn-sm" data-gold="red.500" type="button">+500</button>
+              <button class="aw-btn aw-btn-sm aw-btn-gold" data-gold="red.1000" type="button">+1k</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Module 4: 5v5 Player Gold & 6-Slot Item Builds -->
+    <section class="aw-card" data-module="builds" id="modBuilds">
+      <div class="section-header">
+        <h2 class="section-title">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M12 3l8 4v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7l8-4z" stroke="currentColor" stroke-width="1.8"/></svg>
+          Player Gold &amp; 6-Slot Item Build Tracker
+        </h2>
+        <div class="btn-row">
+          <button class="aw-btn aw-btn-sm aw-btn-blue" id="btnTabBlueRoster" type="button">Blue Side (5)</button>
+          <button class="aw-btn aw-btn-sm" id="btnTabRedRoster" type="button">Red Side (5)</button>
+        </div>
+      </div>
+
+      <div class="roster-list" id="rosterEditor"></div>
+    </section>
+
+    <!-- Module 5: Broadcast Lower-Thirds & Event Triggers -->
+    <section class="aw-card" data-module="triggers" id="modTriggers">
+      <div class="section-header">
+        <h2 class="section-title">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg>
+          Broadcast Banners &amp; Event Triggers
+        </h2>
+        <button class="aw-btn aw-btn-sm aw-btn-ghost" id="btnClearBanner" type="button">Hide Banner</button>
+      </div>
+
+      <div class="btn-row" style="margin-bottom:12px;">
+        <button class="aw-btn aw-btn-sm aw-btn-gold" data-trigger="TURTLE|TURTLE CONTEST LIVE|Both teams rotating to Turtle pit" type="button">Turtle Contest</button>
+        <button class="aw-btn aw-btn-sm aw-btn-gold" data-trigger="LORD|LORD MARCHING|Enhanced Lord pushing the lane" type="button">Lord Marching</button>
+        <button class="aw-btn aw-btn-sm aw-btn-gold" data-trigger="GOLD|GOLD LEAD SWING|Massive economy shift on the map" type="button">Gold Swing</button>
+        <button class="aw-btn aw-btn-sm aw-btn-red" data-trigger="WIPEOUT|WIPEOUT!|All 5 enemy heroes eliminated" type="button">Wipeout Alert</button>
+        <button class="aw-btn aw-btn-sm" data-trigger="PAUSE|TECHNICAL PAUSE|Standby while referees verify" type="button">Tech Pause</button>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1.4fr auto;gap:8px;">
+        <input class="aw-input" id="customBannerTitle" type="text" placeholder="Banner Headline (e.g. SAVAGE BY RAIDEN)" />
+        <input class="aw-input" id="customBannerSub" type="text" placeholder="Subtitle (e.g. Ling secures 5-man wipe at 12:14)" />
+        <button class="aw-btn aw-btn-gold" id="btnSendCustomBanner" type="button">Fire Banner</button>
+      </div>
+    </section>
+
+    <!-- Module 6: 2nd Admin Invites & Audit Log -->
+    <section class="aw-card" data-module="admin" id="modAdmin">
+      <div class="section-header">
+        <h2 class="section-title">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2M9 11a4 4 0 100-8 4 4 0 000 8zM20 8v6M23 11h-6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+          2nd Admin Invites &amp; Live Audit Log
+        </h2>
+      </div>
+
+      <div class="grid-2">
+        <div class="obj-box">
+          <span class="aw-field-label">Create 2nd Admin / Helper Invite</span>
+          <div style="display:grid;grid-template-columns:1fr 130px auto;gap:8px;">
+            <input class="aw-input" id="inviteLabel" type="text" placeholder="Helper Label (e.g. Caster Desk)" />
+            <select class="aw-select" id="inviteRole">
+              <option value="operator">Operator</option>
+              <option value="co-admin">Co-Admin</option>
+              <option value="observer">Observer</option>
+            </select>
+            <button class="aw-btn aw-btn-blue" id="btnCreateInvite" type="button">Generate</button>
+          </div>
+          <div id="invitesList" class="module-list" style="margin-top:8px;"></div>
+        </div>
+
+        <div class="obj-box">
+          <span class="aw-field-label">Recent Control Hub Actions</span>
+          <div id="auditLogList" class="log-list"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- UI Customization Drawer -->
+  <aside class="drawer-backdrop" id="customizerDrawer" aria-label="UI Customization Studio">
+    <div class="drawer-panel">
+      <div class="section-header" style="margin-bottom:0;">
+        <h2 class="section-title">UI &amp; Overlay Customizer</h2>
+        <button class="aw-btn aw-btn-sm aw-btn-ghost" id="btnCloseCustomizer" type="button">Close</button>
+      </div>
+
+      <div>
+        <span class="aw-field-label">Theme Presets</span>
+        <div class="preset-grid" id="presetGrid"></div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:10px;">
+        <div>
+          <label class="aw-field-label" for="pickGold">Gold / Accent</label>
+          <input class="aw-input" id="pickGold" type="color" style="height:38px;padding:3px;" />
+        </div>
+        <div>
+          <label class="aw-field-label" for="pickSurface">Background</label>
+          <input class="aw-input" id="pickSurface" type="color" style="height:38px;padding:3px;" />
+        </div>
+        <div>
+          <label class="aw-field-label" for="pickBlue">Blue Side</label>
+          <input class="aw-input" id="pickBlue" type="color" style="height:38px;padding:3px;" />
+        </div>
+        <div>
+          <label class="aw-field-label" for="pickRed">Red Side</label>
+          <input class="aw-input" id="pickRed" type="color" style="height:38px;padding:3px;" />
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <div>
+          <label class="aw-field-label" for="selectCorners">Card Geometry</label>
+          <select class="aw-select" id="selectCorners">
+            <option value="chamfered">Chamfered (v1)</option>
+            <option value="sharp">Sharp Tactical</option>
+            <option value="rounded">Sleek Rounded</option>
+          </select>
+        </div>
+        <div>
+          <label class="aw-field-label" for="selectDensity">UI Density</label>
+          <select class="aw-select" id="selectDensity">
+            <option value="compact">Compact Operator</option>
+            <option value="balanced">Balanced</option>
+            <option value="spacious">Spacious</option>
+          </select>
+        </div>
+      </div>
+
+      <div>
+        <label class="aw-field-label" for="rangeFontScale">UI Scale (<span id="fontScaleVal">100%</span>)</label>
+        <input id="rangeFontScale" type="range" min="88" max="115" value="100" style="width:100%;accent-color:var(--aw-gold);" />
+      </div>
+
+      <div>
+        <span class="aw-field-label">OBS Overlay Toggles</span>
+        <div class="module-list">
+          <label class="module-item"><span>Show Gold Diff Bar</span><input type="checkbox" id="ovGoldDiff" /></label>
+          <label class="module-item"><span>Show Turtle &amp; Lord Timers</span><input type="checkbox" id="ovObjTimers" /></label>
+          <label class="module-item"><span>Show Player Build Strip</span><input type="checkbox" id="ovBuildStrip" /></label>
+          <label class="module-item"><span>Show Series Score Pips</span><input type="checkbox" id="ovSeriesPips" /></label>
+        </div>
+      </div>
+
+      <div>
+        <span class="aw-field-label">Reorder / Toggle Control Modules</span>
+        <div class="module-list" id="moduleOrderList"></div>
+      </div>
+
+      <div class="btn-row" style="margin-top:auto;">
+        <button class="aw-btn aw-btn-gold" id="btnSaveProfile" type="button" style="flex:1;">Save to Studio</button>
+        <button class="aw-btn" id="btnExportPreset" type="button">Export JSON</button>
+        <button class="aw-btn aw-btn-ghost" id="btnResetProfile" type="button">Reset</button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Item Picker Modal -->
+  <div class="modal-backdrop" id="itemPickerModal" role="dialog" aria-modal="true" aria-labelledby="itemPickerTitle">
+    <div class="modal-box">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+        <h3 id="itemPickerTitle" class="section-title" style="margin:0;">Select MLBB Equipment</h3>
+        <div class="btn-row">
+          <button class="aw-btn aw-btn-sm aw-btn-red" id="btnClearItemSlot" type="button">Clear Slot</button>
+          <button class="aw-btn aw-btn-sm aw-btn-ghost" id="btnCloseItemModal" type="button">Close</button>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <input class="aw-input" id="itemSearchInput" type="search" placeholder="Search item (e.g. Blade of Despair, Dominance Ice, Sky Piercer)..." style="flex:1;min-width:200px;" />
+        <select class="aw-select" id="itemCategoryFilter" style="width:140px;">
+          <option value="all">All Categories</option>
+          <option value="attack">Attack</option>
+          <option value="magic">Magic</option>
+          <option value="defense">Defense</option>
+          <option value="boots">Boots &amp; Blessings</option>
+        </select>
+      </div>
+      <div class="item-picker-grid" id="itemPickerGrid"></div>
+    </div>
+  </div>
+
+  <script src="/public/mlbb-data.js"></script>
+  <script src="/public/control.js"></script>
+</body>
+</html>
